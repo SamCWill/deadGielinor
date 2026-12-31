@@ -73,7 +73,8 @@ public final class ProfileStore
 				{
 					ids.add(Integer.parseInt(id));
 				}
-				history.add(new UnlockRecord(pageId, name, ids));
+				int cost = Integer.parseInt(properties.getProperty(prefix + "cost", "1"));
+				history.add(new UnlockRecord(pageId, name, ids, cost));
 			}
 			// Absent in profiles saved before completion rewards existed.
 			Map<RollSource, Integer> completions = new EnumMap<>(RollSource.class);
@@ -123,6 +124,7 @@ public final class ProfileStore
 			String prefix = "history." + i + ".";
 			properties.setProperty(prefix + "pageId", Long.toString(record.getPageId()));
 			properties.setProperty(prefix + "name", record.getName());
+			properties.setProperty(prefix + "cost", Integer.toString(record.getCost()));
 			properties.setProperty(prefix + "npcIds", record.getNpcIds().stream()
 				.map(String::valueOf).collect(java.util.stream.Collectors.joining(",")));
 		}

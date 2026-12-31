@@ -50,13 +50,53 @@ public class RollServiceTest
 		store.update(1L, state -> state.reconcile(levels(4)));
 		RollService rolls = new RollService(store,
 			new Catalog(Arrays.asList(entry(1, 120, true), entry(2, 121, false))), new Random(1));
-		assertEquals(1, rolls.roll(1L, true).getPageId());
+		assertEquals(1, rolls.roll(1L, true, 1000).getPageId());
 		assertEquals(2, store.load(1L).getAvailableRolls());
-		assertThrows(IllegalStateException.class, () -> rolls.roll(1L, true));
+		assertThrows(IllegalStateException.class, () -> rolls.roll(1L, true, 1000));
 		assertEquals(2, store.load(1L).getAvailableRolls());
-		assertEquals(2, rolls.roll(1L, false).getPageId());
+		assertEquals(2, rolls.roll(1L, false, 1000).getPageId());
 		assertEquals(1L, store.load(1L).getUnlockHistory().get(0).getPageId());
 		assertEquals(2L, store.load(1L).getUnlockHistory().get(1).getPageId());
+	}
+
+	@Test
+	public void thresholdChargesAndPersistsActualCostsWithoutRepricingHistory() throws Exception
+	{
+		ProfileStore store = new ProfileStore(root(), levels(1));
+		store.update(1L, state -> state.reconcile(levels(3)));
+		RollService rolls = new RollService(store,
+			new Catalog(Arrays.asList(entry(1, 120, true), entry(2, 121, true), entry(3, 122, true))),
+			new Random(1));
+		assertEquals(1, store.load(1L).nextUnlockCost(1));
+		rolls.roll(1L, false, 1);
+		assertEquals(2, store.load(1L).nextUnlockCost(1));
+		assertThrows(IllegalStateException.class, () -> rolls.roll(1L, false, 1));
+		assertEquals(1, store.load(1L).getAvailableRolls());
+		store.update(1L, state -> state.reconcile(levels(4)));
+		rolls.roll(1L, false, 1);
+		ProgressState reopened = new ProfileStore(root(), levels(1)).load(1L);
+		assertEquals(0, reopened.getAvailableRolls());
+		assertEquals(1, reopened.getUnlockHistory().get(0).getCost());
+		assertEquals(2, reopened.getUnlockHistory().get(1).getCost());
+		assertEquals(1, reopened.nextUnlockCost(3));
+		assertEquals(0, reopened.getAvailableRolls());
+		store.update(1L, state -> state.reconcile(levels(5)));
+		rolls.roll(1L, false, 3);
+		assertEquals(0, store.load(1L).getAvailableRolls());
+	}
+
+	@Test
+	public void zeroThresholdChargesTwoFromTheFirstUnlock() throws Exception
+	{
+		ProfileStore store = new ProfileStore(root(), levels(1));
+		store.update(1L, state -> state.reconcile(levels(2)));
+		RollService rolls = new RollService(store,
+			new Catalog(Collections.singletonList(entry(1, 120, true))), new Random(1));
+		assertThrows(IllegalStateException.class, () -> rolls.roll(1L, false, 0));
+		store.update(1L, state -> state.reconcile(levels(3)));
+		rolls.roll(1L, false, 0);
+		assertEquals(0, store.load(1L).getAvailableRolls());
+		assertEquals(2, store.load(1L).getUnlockHistory().get(0).getCost());
 	}
 
 	@Test
@@ -74,7 +114,7 @@ public class RollServiceTest
 		CatalogEntry merged = new CatalogEntry(1, new HashSet<>(Arrays.asList(1L, 2L)),
 			"Merged", new HashSet<>(Arrays.asList(120, 121)), true);
 		RollService rolls = new RollService(store, new Catalog(Collections.singletonList(merged)), new Random(1));
-		assertThrows(IllegalStateException.class, () -> rolls.roll(1L, false));
+		assertThrows(IllegalStateException.class, () -> rolls.roll(1L, false, 1000));
 		assertEquals(2, store.load(1L).getAvailableRolls());
 	}
 
@@ -88,7 +128,7 @@ public class RollServiceTest
 			+ "\"wikiPages\":[{\"pageId\":1,\"historical\":true},{\"pageId\":2}]}]}";
 		Catalog catalog = CatalogLoader.load(new StringReader(updated));
 		RollService rolls = new RollService(store, catalog, new Random(1));
-		assertThrows(IllegalStateException.class, () -> rolls.roll(1L, false));
+		assertThrows(IllegalStateException.class, () -> rolls.roll(1L, false, 1000));
 		assertEquals(2, store.load(1L).getAvailableRolls());
 		assertTrue(NpcVisibility.shouldShow(catalog, Collections.singleton(1L), Collections.emptySet(),
 			999, NpcVisibility.CompanionOwner.NOT_A_COMPANION));

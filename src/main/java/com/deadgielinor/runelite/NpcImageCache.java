@@ -198,6 +198,11 @@ class NpcImageCache
 		downloads.shutdownNow();
 	}
 
+	synchronized void downloadsSettingChanged()
+	{
+		blocked.entrySet().removeIf(entry -> entry.getValue() != LOADING);
+	}
+
 	private void load(List<Long> pageIds)
 	{
 		List<Long> missing = new ArrayList<>();
@@ -228,7 +233,7 @@ class NpcImageCache
 	{
 		if (!downloadsEnabled.getAsBoolean())
 		{
-			missing.forEach(this::fail);
+			missing.forEach(this::deferDisabled);
 			return;
 		}
 		for (int start = 0; start < missing.size(); start += BATCH_SIZE)
@@ -491,6 +496,18 @@ class NpcImageCache
 	private synchronized void fail(long pageId)
 	{
 		blocked.put(pageId, System.nanoTime() + RETRY_NANOS);
+	}
+
+	private synchronized void deferDisabled(long pageId)
+	{
+		if (downloadsEnabled.getAsBoolean())
+		{
+			blocked.remove(pageId);
+		}
+		else
+		{
+			fail(pageId);
+		}
 	}
 
 	private static BufferedImage scale(BufferedImage source)

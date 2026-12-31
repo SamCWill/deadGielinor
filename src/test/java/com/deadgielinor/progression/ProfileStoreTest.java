@@ -63,6 +63,19 @@ public class ProfileStoreTest
 	}
 
 	@Test
+	public void legacyHistoryWithoutCostStillCostsOne() throws Exception
+	{
+		ProfileStore store = new ProfileStore(root(), levels(10, 1));
+		store.update(1L, state -> state.reconcile(levels(10, 3)).unlock(aggie()));
+		java.nio.file.Path path = temp.getRoot().toPath().resolve("account-1.properties");
+		String legacy = Files.readString(path).replaceAll("(?m)^history\\.0\\.cost=1\\R", "");
+		Files.writeString(path, legacy);
+		ProgressState loaded = store.load(1L);
+		assertEquals(1, loaded.getUnlockHistory().get(0).getCost());
+		assertEquals(1, loaded.getAvailableRolls());
+	}
+
+	@Test
 	public void completionsEarnWeightedRollsOnceAndSurviveReload() throws Exception
 	{
 		ProfileStore store = new ProfileStore(root(), levels(10, 1));

@@ -34,7 +34,7 @@ public final class ProgressState
 		List<UnlockRecord> history = new ArrayList<>(Objects.requireNonNull(unlockHistory, "unlockHistory"));
 		if (history.stream().anyMatch(Objects::isNull)
 			|| history.stream().map(UnlockRecord::getPageId).distinct().count() != history.size()
-			|| history.size() > earnedRolls)
+			|| history.stream().mapToLong(UnlockRecord::getCost).sum() > earnedRolls)
 		{
 			throw new IllegalArgumentException("Invalid unlock history");
 		}
@@ -63,17 +63,26 @@ public final class ProgressState
 
 	public ProgressState unlock(CatalogEntry entry)
 	{
+		return unlock(entry, 1);
+	}
+
+	public ProgressState unlock(CatalogEntry entry, int cost)
+	{
 		Objects.requireNonNull(entry, "entry");
+		if (cost != 1 && cost != 2)
+		{
+			throw new IllegalArgumentException("Invalid unlock cost");
+		}
 		if (unlockHistory.stream().anyMatch(record -> entry.getPageIds().contains(record.getPageId())))
 		{
 			throw new IllegalArgumentException("NPC is invalid or already unlocked");
 		}
-		if (getAvailableRolls() == 0)
+		if (getAvailableRolls() < cost)
 		{
-			throw new IllegalStateException("No rolls are available");
+			throw new IllegalStateException("Not enough points for this resurrection");
 		}
 		List<UnlockRecord> history = new ArrayList<>(unlockHistory);
-		history.add(new UnlockRecord(entry.getPageId(), entry.getName(), entry.getNpcIds()));
+		history.add(new UnlockRecord(entry.getPageId(), entry.getName(), entry.getNpcIds(), cost));
 		return new ProgressState(startingLevels, highWaterLevels, history, completions);
 	}
 
@@ -99,7 +108,16 @@ public final class ProgressState
 
 	public long getAvailableRolls()
 	{
-		return earnedRolls - unlockHistory.size();
+		return earnedRolls - unlockHistory.stream().mapToLong(UnlockRecord::getCost).sum();
+	}
+
+	public int nextUnlockCost(int threshold)
+	{
+		if (threshold < 0)
+		{
+			throw new IllegalArgumentException("Threshold cannot be negative");
+		}
+		return unlockHistory.size() < threshold ? 1 : 2;
 	}
 
 	public Map<String, Integer> getHighWaterLevels()

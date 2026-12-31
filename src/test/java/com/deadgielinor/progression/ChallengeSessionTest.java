@@ -36,7 +36,7 @@ public class ChallengeSessionTest
 		ChallengeSession session = new ChallengeSession(store, starting, catalog, new Random(1));
 		session.refresh(1, true, true, true, Collections.singletonMap("WOODCUTTING", 3));
 		assertEquals(2, session.getSnapshot().get().getState().getAvailableRolls());
-		assertEquals("Aggie", session.roll(false).getName());
+		assertEquals("Aggie", session.roll(false, 1000).getName());
 		assertEquals(1, session.getSnapshot().get().getState().getAvailableRolls());
 		assertEquals(Collections.singleton(1L), session.getSnapshot().get().getUnlockedPages());
 		assertEquals(Collections.singleton(120), session.getSnapshot().get().getRetainedNpcIds());
@@ -44,7 +44,7 @@ public class ChallengeSessionTest
 
 		session.refresh(1, true, false, true, Collections.singletonMap("WOODCUTTING", 3));
 		assertFalse(session.getSnapshot().isPresent());
-		assertThrows(IllegalStateException.class, () -> session.roll(false));
+		assertThrows(IllegalStateException.class, () -> session.roll(false, 1000));
 		session.refresh(2, true, true, true, Collections.singletonMap("WOODCUTTING", 2));
 		assertEquals(2, session.getSnapshot().get().getAccountHash());
 		assertEquals(0, session.getSnapshot().get().getState().getUnlockHistory().size());
@@ -81,7 +81,7 @@ public class ChallengeSessionTest
 		java.nio.file.Path profile = temp.getRoot().toPath().resolve("account-1.properties");
 		Files.delete(profile);
 		Files.createDirectory(profile);
-		assertThrows(java.io.IOException.class, () -> session.roll(false));
+		assertThrows(java.io.IOException.class, () -> session.roll(false, 1000));
 		assertFalse(session.getSnapshot().isPresent());
 	}
 }

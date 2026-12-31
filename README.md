@@ -34,9 +34,21 @@ Roll results are saved before the reveal; an interrupted reveal remains in
 the account's unlock history. The challenge pauses on the login screen, while
 hopping, and on non-main-game worlds.
 
-### Earning rolls
+### Earning points
 
-| Completion | Rolls |
+The first unlocks cost one point each; later unlocks cost two. Set the number
+of one-point unlocks in the sidebar: **1,500** is the suggested easy setting,
+**1,000** is medium (the default), and **500** is hard. For this catalog, those
+settings require 3,452, 3,952, and 4,452 points respectively to unlock
+everything. You can enter a custom threshold from 0 to 10,000. The setting is
+shared across accounts on the same RuneLite installation.
+
+The threshold counts groups and individual unlocks alike. Changing it affects
+future purchases only: previous unlocks keep their original price. Existing
+profiles retain their unlocks and count previous purchases as one point each.
+The sidebar shows your available points and the next unlock's price.
+
+| Completion | Points |
 | --- | --- |
 | Skill level gained (Hitpoints counts from 10) | 1 |
 | Quest point | 1 |
@@ -44,8 +56,8 @@ hopping, and on non-main-game worlds.
 | Combat achievement task: Easy / Medium / Hard / Elite | 1 / 2 / 3 / 4 |
 | Combat achievement task: Master / Grandmaster | 5 / 6 |
 
-Existing completions count, and each is rewarded once. Hover over the roll count
-in the sidebar to see how many rolls each kind of completion has earned.
+Existing completions count, and each is rewarded once. Hover over the point count
+in the sidebar to see how many points each kind of completion has earned.
 **Reset progress** credits all current completions again.
 
 **Open catalog** in the sidebar shows an in-game window of NPC cards. Locked
@@ -58,16 +70,20 @@ silhouettes flicker above the circle, including the winner's own. Once 20 or
 more other NPC pictures are cached, all the other silhouettes come from the
 cache.
 
-Pictures are not bundled. The plugin downloads them from the OSRS Wiki as they
-are needed, and keeps them in `.runelite\plugin-data\dead-gielinor\images`, so each is
-downloaded once. WebP pictures cannot be read, so another picture from the
+Pictures are not bundled. Enable **Download NPC pictures** in the plugin
+configuration to download them from the OSRS Wiki as needed. Requests disclose
+your IP address, NPC wiki page IDs and requested image names to the wiki and
+its image hosts. Previously downloaded pictures can still be shown when downloads
+are off. The plugin keeps them in `.runelite\plugin-data\dead-gielinor\images`,
+so each is downloaded once. Existing users must enable the new setting to resume
+downloads. WebP pictures cannot be read, so another picture from the
 page's infobox is used where there is one. The infobox picture is also preferred
 when the page's main picture is a GIF, which is often a scene from the article.
 NPCs without a usable picture are
 remembered with a `.nopicture` file and not looked up again; network errors are
 retried after five minutes.
 Pages flicked past quickly are not downloaded. Delete the folder to fetch fresh
-pictures, or turn off **Show NPC pictures** to stop downloading. The artwork
+pictures, or turn off **Download NPC pictures** to stop downloading. The artwork
 belongs to Jagex.
 
 ## Development

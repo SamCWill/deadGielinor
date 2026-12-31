@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.imageio.ImageIO;
 import net.runelite.client.util.Filepath;
 import okhttp3.MediaType;
@@ -27,6 +28,45 @@ public class NpcImageCacheTest
 {
 	@Rule
 	public TemporaryFolder temp = new TemporaryFolder();
+
+	@Test
+	public void disabledDownloadsMakeNoRequestsAndEnablingRetriesImmediately() throws Exception
+	{
+		AtomicBoolean enabled = new AtomicBoolean(false);
+		List<String> requests = new CopyOnWriteArrayList<>();
+		BufferedImage source = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+		ByteArrayOutputStream png = new ByteArrayOutputStream();
+		ImageIO.write(source, "png", png);
+		OkHttpClient http = new OkHttpClient.Builder().addInterceptor(chain ->
+		{
+			String url = chain.request().url().toString();
+			requests.add(url);
+			byte[] body = url.contains("prop=pageimages")
+				? ("{\"query\":{\"pages\":[{\"pageid\":1,\"thumbnail\":{\"source\":"
+					+ "\"https://oldschool.runescape.wiki/images/a.png\"}}]}}").getBytes("UTF-8")
+				: png.toByteArray();
+			return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200)
+				.message("OK").body(ResponseBody.create(MediaType.parse("application/octet-stream"), body)).build();
+		}).build();
+		NpcImageCache cache = new NpcImageCache(http, new Gson(),
+			Filepath.Unchecked.getRooted(temp.getRoot().toPath()), enabled::get);
+		try
+		{
+			cache.request(Arrays.asList(1L));
+			await(cache, 1);
+			assertTrue(requests.isEmpty());
+			enabled.set(true);
+			cache.downloadsSettingChanged();
+			cache.request(Arrays.asList(1L));
+			await(cache, 1);
+			assertNotNull(cache.get(1));
+			assertEquals(2, requests.size());
+		}
+		finally
+		{
+			cache.shutDown();
+		}
+	}
 
 	@Test
 	public void downloadsEachPictureOnceAndMakesASilhouette() throws Exception

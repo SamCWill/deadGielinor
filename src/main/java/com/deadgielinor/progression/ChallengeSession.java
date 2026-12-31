@@ -58,12 +58,12 @@ public final class ChallengeSession
 		snapshot = null;
 	}
 
-	public synchronized CatalogEntry roll(boolean freeToPlayOnly) throws IOException
+	public synchronized CatalogEntry roll(boolean freeToPlayOnly, int threshold) throws IOException
 	{
 		Snapshot current = requireActive();
 		try
 		{
-			CatalogEntry winner = rolls.roll(current.accountHash, freeToPlayOnly);
+			CatalogEntry winner = rolls.roll(current.accountHash, freeToPlayOnly, threshold);
 			snapshot = new Snapshot(current.accountHash, current.levels, current.completions,
 				store.load(current.accountHash));
 			return winner;

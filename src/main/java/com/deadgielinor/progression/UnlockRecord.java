@@ -10,10 +10,16 @@ public final class UnlockRecord
 	private final long pageId;
 	private final String name;
 	private final Set<Integer> npcIds;
+	private final int cost;
 
 	public UnlockRecord(long pageId, String name, Set<Integer> npcIds)
 	{
-		if (pageId <= 0 || name == null || name.trim().isEmpty())
+		this(pageId, name, npcIds, 1);
+	}
+
+	public UnlockRecord(long pageId, String name, Set<Integer> npcIds, int cost)
+	{
+		if (pageId <= 0 || name == null || name.trim().isEmpty() || (cost != 1 && cost != 2))
 		{
 			throw new IllegalArgumentException("Invalid unlock record");
 		}
@@ -25,6 +31,12 @@ public final class UnlockRecord
 		this.pageId = pageId;
 		this.name = name;
 		this.npcIds = Collections.unmodifiableSet(ids);
+		this.cost = cost;
+	}
+
+	public int getCost()
+	{
+		return cost;
 	}
 
 	public long getPageId()

@@ -23,6 +23,7 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Random;
 import javax.swing.JButton;
+import javax.swing.JSpinner;
 import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
@@ -34,6 +35,8 @@ import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.callback.Hooks;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.ConfigItem;
 import net.runelite.client.party.PartyService;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.overlay.OverlayManager;
@@ -55,6 +58,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 public class DeadGielinorPluginTest
@@ -64,6 +68,36 @@ public class DeadGielinorPluginTest
 
 	@Rule
 	public TemporaryFolder temp = new TemporaryFolder();
+
+	@Test
+	public void imageDownloadsRequireOptInWithNetworkDisclosure() throws Exception
+	{
+		DeadGielinorConfig config = new DeadGielinorConfig() {};
+		assertFalse(config.showImages());
+		String warning = DeadGielinorConfig.class.getMethod("showImages").getAnnotation(ConfigItem.class).warning();
+		assertTrue(warning.contains("IP address"));
+		assertTrue(warning.contains("page IDs"));
+		assertTrue(warning.contains("image names"));
+	}
+
+	@Test
+	public void sidebarThresholdPersistsEditsAndReflectsExternalChanges() throws Exception
+	{
+		DeadGielinorPlugin plugin = new DeadGielinorPlugin();
+		ConfigManager configManager = mock(ConfigManager.class);
+		set(plugin, "configManager", configManager);
+		DeadGielinorPanel[] panel = new DeadGielinorPanel[1];
+		SwingUtilities.invokeAndWait(() -> panel[0] = new DeadGielinorPanel(plugin, mock(CatalogWindow.class)));
+		JSpinner spinner = findSpinner(panel[0]);
+		assertNotNull(spinner);
+		assertEquals(1000, spinner.getValue());
+		SwingUtilities.invokeAndWait(() -> spinner.setValue(500));
+		verify(configManager).setConfiguration("deadgielinor", "cheapUnlocks", 500);
+		panel[0].update(null, "Waiting", false, 1500);
+		SwingUtilities.invokeAndWait(() -> {});
+		assertEquals(1500, spinner.getValue());
+		verifyNoMoreInteractions(configManager);
+	}
 
 	@Test
 	public void packagedCatalogLoads() throws Exception
@@ -301,6 +335,26 @@ public class DeadGielinorPluginTest
 			if (child instanceof Container)
 			{
 				JButton found = findButton((Container) child, text);
+				if (found != null)
+				{
+					return found;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static JSpinner findSpinner(Container container)
+	{
+		for (Component child : container.getComponents())
+		{
+			if (child instanceof JSpinner)
+			{
+				return (JSpinner) child;
+			}
+			if (child instanceof Container)
+			{
+				JSpinner found = findSpinner((Container) child);
 				if (found != null)
 				{
 					return found;

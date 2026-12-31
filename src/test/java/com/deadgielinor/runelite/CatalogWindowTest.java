@@ -46,7 +46,7 @@ public class CatalogWindowTest
 			levels, catalog, new Random(1));
 		levels.put("ATTACK", 2);
 		session.refresh(1, true, true, true, levels);
-		session.roll(false);
+		session.roll(false, 1000);
 
 		Client client = mock(Client.class);
 		// Room for five columns and two rows.

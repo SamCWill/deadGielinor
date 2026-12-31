@@ -69,6 +69,7 @@ public class DeadGielinorPlugin extends Plugin
 	@Inject private Hooks hooks;
 	@Inject private PartyService party;
 	@Inject private DeadGielinorConfig config;
+	@Inject private ConfigManager configManager;
 	@Inject private MouseManager mouseManager;
 	@Inject private KeyManager keyManager;
 	@Inject private OkHttpClient http;
@@ -249,6 +250,10 @@ public class DeadGielinorPlugin extends Plugin
 	{
 		if ("deadgielinor".equals(event.getGroup()))
 		{
+			if ("downloadWikiImages".equals(event.getKey()) && images != null)
+			{
+				images.downloadsSettingChanged();
+			}
 			updatePanel(catalog == null ? "Reviewed catalog unavailable" : null);
 		}
 	}
@@ -282,7 +287,7 @@ public class DeadGielinorPlugin extends Plugin
 				{
 					return;
 				}
-				CatalogEntry winner = current.roll(freePool);
+				CatalogEntry winner = current.roll(freePool, cheapUnlocks());
 				// Any NPC can be a silhouette, which gives the most cached pictures to choose from.
 				List<CatalogEntry> decoys = new ArrayList<>(currentCatalog.getEntries());
 				Collections.shuffle(decoys);
@@ -305,6 +310,17 @@ public class DeadGielinorPlugin extends Plugin
 				actionLock.set(false);
 			}
 		});
+	}
+
+	void setCheapUnlocks(int value)
+	{
+		configManager.setConfiguration("deadgielinor", "cheapUnlocks", value);
+	}
+
+	private int cheapUnlocks()
+	{
+		int value = config == null ? DeadGielinorConfig.DEFAULT_CHEAP_UNLOCKS : config.cheapUnlocks();
+		return Math.max(0, Math.min(DeadGielinorConfig.MAX_CHEAP_UNLOCKS, value));
 	}
 
 	void requestReset()
@@ -386,11 +402,13 @@ public class DeadGielinorPlugin extends Plugin
 				: CatalogSearch.filter(currentCatalog, snapshot.getUnlockedPages(), "",
 					CatalogSearch.Status.LOCKED, config.freePool());
 			boolean hasLocked = !pool.isEmpty();
-			boolean canRoll = snapshot != null && snapshot.getState().getAvailableRolls() > 0 && hasLocked;
+			int threshold = cheapUnlocks();
+			int cost = snapshot == null ? 1 : snapshot.getState().nextUnlockCost(threshold);
+			boolean canRoll = snapshot != null && snapshot.getState().getAvailableRolls() >= cost && hasLocked;
 			String text = message != null ? message : snapshot == null ? "Waiting for account"
-				: !hasLocked ? "Pool exhausted; rolls: " + snapshot.getState().getAvailableRolls()
-				: "Available rolls: " + snapshot.getState().getAvailableRolls();
-			currentPanel.update(snapshot, text, canRoll);
+				: !hasLocked ? "Pool exhausted; points: " + snapshot.getState().getAvailableRolls()
+				: "Points: " + snapshot.getState().getAvailableRolls() + " | Next: " + cost;
+			currentPanel.update(snapshot, text, canRoll, threshold);
 		}
 	}
 

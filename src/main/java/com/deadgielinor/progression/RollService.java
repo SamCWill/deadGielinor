@@ -24,14 +24,15 @@ public final class RollService
 		this.random = Objects.requireNonNull(random, "random");
 	}
 
-	public CatalogEntry roll(long accountHash, boolean freeToPlayOnly) throws IOException
+	public CatalogEntry roll(long accountHash, boolean freeToPlayOnly, int threshold) throws IOException
 	{
 		AtomicReference<CatalogEntry> winner = new AtomicReference<>();
 		store.update(accountHash, state ->
 		{
-			if (state.getAvailableRolls() == 0)
+			int cost = state.nextUnlockCost(threshold);
+			if (state.getAvailableRolls() < cost)
 			{
-				throw new IllegalStateException("No rolls are available");
+				throw new IllegalStateException("Not enough points for this resurrection");
 			}
 			Set<Long> unlocked = new HashSet<>();
 			state.getUnlockHistory().forEach(record -> unlocked.add(record.getPageId()));
@@ -49,7 +50,7 @@ public final class RollService
 				throw new IllegalStateException("No locked NPCs are available in this pool");
 			}
 			CatalogEntry selected = candidates.get(random.nextInt(candidates.size()));
-			ProgressState next = state.unlock(selected);
+			ProgressState next = state.unlock(selected, cost);
 			winner.set(selected);
 			return next;
 		});
