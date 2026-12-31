@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "pageId": 1,
+      "name": "Test NPC",
+      "freeToPlay": true,
+      "npcIds": [120],
+      "wikiPages": [{"pageId": 1}]
+    }
+  ]
+}

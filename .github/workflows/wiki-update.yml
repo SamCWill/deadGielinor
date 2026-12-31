@@ -1,0 +1,57 @@
+name: Wiki catalog discovery
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install parser
+        run: python -m pip install -r tools\requirements.txt
+      - name: Restore wiki cache
+        uses: actions/cache@v4
+        with:
+          path: .wiki-cache
+          key: wiki-snapshot-${{ github.run_id }}
+          restore-keys: wiki-snapshot-
+      - name: Discover and prepare review
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path .wiki-cache | Out-Null
+          if (Test-Path .wiki-cache\snapshot.json) {
+            python tools\wiki_catalog.py --previous .wiki-cache\snapshot.json --output wiki-discovery.json
+          } else {
+            python tools\wiki_catalog.py --output wiki-discovery.json
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Test-Path data\wiki-review.json) {
+            python tools\prepare_review.py --snapshot wiki-discovery.json --previous data\wiki-review.json --output wiki-review.json
+          } else {
+            python tools\prepare_review.py --snapshot wiki-discovery.json --output wiki-review.json
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools\review_report.py --snapshot wiki-discovery.json --output wiki-report.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools\review_csv.py export --snapshot wiki-discovery.json --review wiki-review.json --output wiki-review.csv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item wiki-discovery.json .wiki-cache\snapshot.json -Force
+      - name: Upload discovery and pending review
+        uses: actions/upload-artifact@v4
+        with:
+          name: wiki-catalog-review
+          path: |
+            wiki-discovery.json
+            wiki-review.json
+            wiki-report.json
+            wiki-review.csv
+          if-no-files-found: error

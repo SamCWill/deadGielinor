@@ -1,0 +1,44 @@
+package com.deadgielinor.progression;
+
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Objects;
+import java.util.Set;
+
+public final class UnlockRecord
+{
+	private final long pageId;
+	private final String name;
+	private final Set<Integer> npcIds;
+
+	public UnlockRecord(long pageId, String name, Set<Integer> npcIds)
+	{
+		if (pageId <= 0 || name == null || name.trim().isEmpty())
+		{
+			throw new IllegalArgumentException("Invalid unlock record");
+		}
+		Set<Integer> ids = new LinkedHashSet<>(Objects.requireNonNull(npcIds, "npcIds"));
+		if (ids.isEmpty() || ids.stream().anyMatch(id -> id == null || id < 0))
+		{
+			throw new IllegalArgumentException("Invalid unlock NPC IDs");
+		}
+		this.pageId = pageId;
+		this.name = name;
+		this.npcIds = Collections.unmodifiableSet(ids);
+	}
+
+	public long getPageId()
+	{
+		return pageId;
+	}
+
+	public String getName()
+	{
+		return name;
+	}
+
+	public Set<Integer> getNpcIds()
+	{
+		return npcIds;
+	}
+}
